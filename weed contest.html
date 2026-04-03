@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>2026 Weed Contest Study Tool</title>
+    <style>
+        :root { --primary: #2e7d32; --secondary: #1b5e20; --bg: #f4f7f6; }
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background-color: var(--bg); display: flex; flex-direction: column; align-items: center; padding: 20px; margin: 0; }
+        .container { max-width: 650px; width: 100%; text-align: center; }
+        .menu { margin-bottom: 30px; border-bottom: 2px solid #ddd; padding-bottom: 20px; }
+        button { padding: 12px 20px; margin: 5px; cursor: pointer; border: none; border-radius: 8px; background-color: var(--primary); color: white; font-weight: 600; transition: 0.2s; }
+        button:hover { background-color: var(--secondary); transform: translateY(-1px); }
+        .card-container { perspective: 1000px; height: 300px; margin-bottom: 20px; width: 100%; }
+        .card { position: relative; width: 100%; height: 100%; text-align: center; transition: transform 0.6s; transform-style: preserve-3d; cursor: pointer; box-shadow: 0 10px 20px rgba(0,0,0,0.1); border-radius: 15px; }
+        .card.is-flipped { transform: rotateY(180deg); }
+        .card-face { position: absolute; width: 100%; height: 100%; backface-visibility: hidden; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 30px; box-sizing: border-box; border-radius: 15px; background: white; border: 2px solid #e0e0e0; }
+        .card-face-back { transform: rotateY(180deg); background-color: #e8f5e9; border-color: var(--primary); }
+        .label { font-size: 0.75rem; color: #888; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 15px; }
+        .content { font-size: 1.6rem; font-weight: 700; color: #333; }
+        .latin { font-style: italic; color: var(--primary); }
+        .controls { display: flex; justify-content: center; gap: 10px; align-items: center; margin-top: 20px; }
+        .progress { margin-top: 15px; color: #666; font-size: 1rem; font-weight: bold; }
+        #study-area { width: 100%; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1>2026 Weed Contest Study Tool</h1>
+    <p>Select a category to begin practicing.</p>
+    
+    <div class="menu">
+        <button onclick="initDeck('weed')">Weed ID (Common &rarr; Latin)</button>
+        <button onclick="initDeck('herb')">Herbicide ID (Name &rarr; Family)</button>
+    </div>
+
+    <div id="study-area" style="display:none;">
+        <div class="progress" id="progress-text">Card 1 of X</div>
+        <div class="card-container">
+            <div class="card" id="flashcard" onclick="this.classList.toggle('is-flipped')">
+                <div class="card-face">
+                    <div class="label" id="front-label">Question</div>
+                    <div class="content" id="front-text">Front</div>
+                </div>
+                <div class="card-face card-face-back">
+                    <div class="label" id="back-label">Answer</div>
+                    <div class="content" id="back-text">Back</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="controls">
+            <button onclick="prev()">&#8592; Previous</button>
+            <button onclick="shuffle()" style="background-color: #555;">Shuffle Deck</button>
+            <button onclick="next()">Next &#8594;</button>
+        </div>
+        <p style="font-size: 0.8rem; color: #999; margin-top: 20px;">Click the card to flip it over.</p>
+    </div>
+</div>
+
+<script>
+    const decks = {
+        weed: [
+            {q: "Palmer amaranth", a: "Amaranthus palmeri"}, {q: "redroot pigweed", a: "Amaranthus retroflexus"}, {q: "waterhemp", a: "Amaranthus tuberculatus"}, {q: "poison hemlock", a: "Conium maculatum"}, {q: "wild carrot", a: "Daucus carota"}, {q: "wild parsnip", a: "Pastinaca sativa"}, {q: "hemp dogbane", a: "Apocynum cannabinum"}, {q: "common milkweed", a: "Asclepias syriaca"}, {q: "common duckweed", a: "Lemna minor"}, {q: "common ragweed", a: "Ambrosia artemisiifolia"}, {q: "giant ragweed", a: "Ambrosia trifida"}, {q: "common burdock", a: "Arctium minus"}, {q: "devils beggarticks", a: "Bidens frondosa"}, {q: "musk thistle", a: "Carduus nutans"}, {q: "chicory", a: "Cichorium intybus"}, {q: "Canada thistle", a: "Cirsium arvense"}, {q: "bull thistle", a: "Cirsium vulgare"}, {q: "horseweed", a: "Erigeron canadensis"}, {q: "common sunflower", a: "Helianthus annuus"}, {q: "dandelion", a: "Taraxacum officinale"}, {q: "common cocklebur", a: "Xanthium strumarium"}, {q: "shepherds purse", a: "Capsella bursa-pastoris"}, {q: "wild mustard", a: "Sinapis arvensis"}, {q: "field pennycress", a: "Thlaspi arvense"}, {q: "common chickweed", a: "Stellaria media"}, {q: "kochia", a: "Bassia scoparia"}, {q: "common lambsquarters", a: "Chenopodium album"}, {q: "Russian thistle", a: "Salsola tragus"}, {q: "field bindweed", a: "Convolvulus arvensis"}, {q: "ivyleaf morningglory", a: "Ipomoea hederacea"}, {q: "buffalo gourd", a: "Cucurbita foetidissima"}, {q: "yellow nutsedge", a: "Cyperus esculentus"}, {q: "common teasel", a: "Dipsacus fullonum"}, {q: "cutleaf teasel", a: "Dipsacus laciniatus"}, {q: "leafy spurge", a: "Euphorbia esula"}, {q: "sericea lespedeza", a: "Lespedeza cuneata"}, {q: "hemp sesbania", a: "Sesbania herbacea"}, {q: "henbit", a: "Lamium amplexicaule"}, {q: "purple deadnettle", a: "Lamium purpureum"}, {q: "purple loosestrife", a: "Lythrum salicaria"}, {q: "velvetleaf", a: "Abutilon theophrasti"}, {q: "Venice mallow", a: "Hibiscus trionum"}, {q: "prickly sida", a: "Sida spinosa"}, {q: "devils claw", a: "Proboscidea louisianica"}, {q: "carpetweed", a: "Mollugo verticillata"}, {q: "common pokeweed", a: "Phytolacca americana"}, {q: "buckhorn plantain", a: "Plantago lanceolata"}, {q: "blackseed plantain", a: "Plantago rugelii"}, {q: "cheatgrass", a: "Bromus tectorum"}, {q: "field sandbur", a: "Cenchrus spinifex"}, {q: "bermudagrass", a: "Cynodon dactylon"}, {q: "large crabgrass", a: "Digitaria sanguinalis"}, {q: "barnyardgrass", a: "Echinochloa crus-galli"}, {q: "goosegrass", a: "Eleusine indica"}, {q: "quackgrass", a: "Elymus repens"}, {q: "fall panicum", a: "Panicum dichotomiflorum"}, {q: "common reed", a: "Phragmites australis"}, {q: "giant foxtail", a: "Setaria faberi"}, {q: "yellow foxtail", a: "Setaria pumila"}, {q: "bristly foxtail", a: "Setaria verticillata"}, {q: "green foxtail", a: "Setaria viridis"}, {q: "shattercane", a: "Sorghum bicolor"}, {q: "johnsongrass", a: "Sorghum halepense"}, {q: "wild buckwheat", a: "Fallopia convolvulus"}, {q: "Pennsylvania smartweed", a: "Persicaria pensylvanica"}, {q: "prostrate knotweed", a: "Polygonum aviculare"}, {q: "curly dock", a: "Rumex crispus"}, {q: "common purslane", a: "Portulaca oleracea"}, {q: "common mullein", a: "Verbascum thapsus"}, {q: "jimsonweed", a: "Datura stramonium"}, {q: "horsenettle", a: "Solanum carolinense"}, {q: "eastern black nightshade", a: "Solanum ptychanthum"}, {q: "buffalobur", a: "Solanum rostratum"}, {q: "common cattail", a: "Typha latifolia"}, {q: "puncturevine", a: "Tribulus terrestris"}
+        ],
+        herb: [
+            {q: "2,4-D", a: "Phenoxy-carboxylates"}, {q: "acetochlor", a: "a-Chloroacetamides"}, {q: "atrazine", a: "Triazines"}, {q: "bentazon", a: "Benzothiadiazinone"}, {q: "clethodim", a: "Cyclohexanediones"}, {q: "clomazone", a: "Isoxazolidinone"}, {q: "clopyralid", a: "Pyridine-carboxylates"}, {q: "cloransulam-methyl", a: "Triazolopyrimidine - Type 1"}, {q: "dicamba", a: "Benzoates"}, {q: "flumioxazin", a: "N-Phenyl-imides"}, {q: "fluthiacet-methyl", a: "N-Phenyl-imides"}, {q: "fomesafen", a: "Diphenyl ethers"}, {q: "glufosinate-ammonium", a: "Phosphinic acids"}, {q: "glyphosate", a: "Glycine"}, {q: "imazethapyr", a: "Imidazolinones"}, {q: "isoxaflutole", a: "Isoxazoles"}, {q: "lactofen", a: "Diphenyl ethers"}, {q: "mesotrione", a: "Triketones"}, {q: "metolachlor", a: "a-Chloroacetamides"}, {q: "metribuzin", a: "Triazinones"}, {q: "nicosulfuron", a: "Sulfonylureas"}, {q: "paraquat", a: "Pyridiniums"}, {q: "pendimethalin", a: "Dinitroanilines"}, {q: "pyroxasulfone", a: "Isoxazolines"}, {q: "quizalofop-ethyl", a: "Aryloxyphenoxy-propionates"}, {q: "rimsulfuron", a: "Sulfonylureas"}, {q: "saflufenacil", a: "N-Phenyl-imides"}, {q: "sulfentrazone", a: "N-Phenyl-triazolinones"}, {q: "tembotrione", a: "Triketones"}, {q: "topramezone", a: "Pyrazoles"}
+        ]
+    };
+
+    let activeDeck = [];
+    let curIdx = 0;
+    let curType = '';
+
+    function initDeck(type) {
+        curType = type;
+        activeDeck = [...decks[type]];
+        curIdx = 0;
+        
+        // Update Labels based on deck type
+        document.getElementById('front-label').innerText = type === 'weed' ? "Common Name" : "Herbicide Common Name";
+        document.getElementById('back-label').innerText = type === 'weed' ? "Scientific Name (Latin)" : "Herbicide Family";
+        
+        // Show study area
+        document.getElementById('study-area').style.display = 'block';
+        updateDisplay();
+    }
+
+    function updateDisplay() {
+        const cardEl = document.getElementById('flashcard');
+        cardEl.classList.remove('is-flipped'); // Always show front on card change
+        
+        document.getElementById('front-text').innerText = activeDeck[curIdx].q;
+        
+        // Special formatting for Latin names in Weed ID
+        if (curType === 'weed') {
+            document.getElementById('back-text').innerHTML = `<span class="latin">${activeDeck[curIdx].a}</span>`;
+        } else {
+            document.getElementById('back-text').innerText = activeDeck[curIdx].a;
+        }
+        
+        document.getElementById('progress-text').innerText = `Card ${curIdx + 1} of ${activeDeck.length}`;
+    }
+
+    function next() {
+        if (curIdx < activeDeck.length - 1) {
+            curIdx++;
+            updateDisplay();
+        }
+    }
+
+    function prev() {
+        if (curIdx > 0) {
+            curIdx--;
+            updateDisplay();
+        }
+    }
+
+    function shuffle() {
+        activeDeck.sort(() => Math.random() - 0.5);
+        curIdx = 0;
+        updateDisplay();
+    }
+</script>
+</body>
+</html>
